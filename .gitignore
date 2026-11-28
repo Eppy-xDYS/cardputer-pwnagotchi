@@ -1,0 +1,7 @@
+# local artifacts / secrets never belong here
+handshakes/
+*.pcap
+*.pcapng
+id_rsa
+id_rsa.pub
+fingerprint

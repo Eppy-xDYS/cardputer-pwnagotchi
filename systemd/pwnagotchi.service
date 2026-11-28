@@ -1,0 +1,15 @@
+[Unit]
+Description=pwnagotchi (brain) for Cardputer-Zero
+Requires=bettercap.service
+Wants=pwngrid-stub.service
+After=bettercap.service pwngrid-stub.service
+
+[Service]
+Type=simple
+Environment=PWNAGOTCHI_HANDSHAKES_DIR=/home/pi/handshakes
+ExecStart=/opt/pwnagotchi/bin/pwnagotchi
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

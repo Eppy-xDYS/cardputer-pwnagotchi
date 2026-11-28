@@ -1,0 +1,10 @@
+[Unit]
+Description=Local pwngrid API stub (silences pwnagotchi mesh errors; no radio)
+PartOf=pwnagotchi.service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/pwngrid-stub.py
+Restart=on-failure
+RestartSec=3

@@ -1,0 +1,18 @@
+[Unit]
+Description=bettercap (pwnagotchi engine, wlan1)
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/nmcli dev set wlan1 managed no
+ExecStart=/usr/bin/bettercap -no-colors -iface wlan1 -eval "set api.rest.address 127.0.0.1; set api.rest.port 8081; set api.rest.username pwnagotchi; set api.rest.password pwnagotchi; set api.rest.websocket true; api.rest on"
+ExecStopPost=-/usr/bin/ip link set wlan1 down
+ExecStopPost=-/usr/sbin/iw dev wlan1 set type managed
+ExecStopPost=-/usr/bin/ip link set wlan1 up
+ExecStopPost=-/usr/bin/nmcli dev set wlan1 managed yes
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,40 @@
+# ===== User overrides (merged on top of default.toml). Safe to edit. =====
+[main]
+name = "CardputerZero"
+iface = "wlan1"
+mon_start_cmd = ""
+mon_stop_cmd = ""
+
+[main.plugins.auto-update]
+enabled = false
+install = false
+
+[main.plugins.auto_backup]
+enabled = false
+
+[main.plugins.grid]
+enabled = false
+
+[main.plugins.fix_services]
+enabled = false
+
+[bettercap]
+handshakes = "/home/pi/handshakes"
+hostname = "127.0.0.1"
+port = 8081
+username = "pwnagotchi"
+password = "pwnagotchi"
+
+[ui.display]
+enabled = false
+
+[ui.web]
+enabled = true
+address = "0.0.0.0"
+port = 8088
+auth = true
+username = "pwnagotchi"
+password = "pwnagotchi"
+
+[personality]
+advertise = false
