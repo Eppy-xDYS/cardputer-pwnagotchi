@@ -5,6 +5,7 @@
     python ui/preview.py happy sad       # just these moods
     python ui/preview.py --scale 4       # bigger PNGs (default 3x)
     python ui/preview.py --text "Hello!" # custom speech text
+    python ui/preview.py --mirror frame.png  # mirror mode: show a pwnagotchi/Fancygotchi frame
 
 Frames go through the same RGB565 conversion the panel uses, so colours look
 like they will on the device. Fonts differ on Windows (the device uses
@@ -71,7 +72,14 @@ def main():
     ap.add_argument("--scale", type=int, default=3)
     ap.add_argument("--text", default=SAMPLE_STATE["status_text"])
     ap.add_argument("--out", default=str(HERE / "preview"))
+    ap.add_argument("--mirror", metavar="PNG", help="preview mirror mode with this frame image")
     args = ap.parse_args()
+
+    if args.mirror:
+        db.MIRROR_PWNAGOTCHI = True
+        db.MIRROR_FRAME = args.mirror
+        db.MIRROR_MAX_AGE_S = float("inf")  # any file age counts as fresh
+        args.moods = args.moods or ["mirror"]
 
     moods = args.moods or list(db.FACES)
     out = pathlib.Path(args.out)

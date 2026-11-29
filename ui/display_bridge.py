@@ -6,6 +6,7 @@
 #   - THEME / font-size settings at the top, so the look is easy to change
 #   - font paths can be overridden with PWNAGOTCHI_FONT / PWNAGOTCHI_FACE_FONT,
 #     with Windows fallbacks so ui/preview.py runs on a PC
+#   - mirror mode: show pwnagotchi's own (Fancygotchi-themed) frame instead
 #
 # Install on the device with scripts/install-ui.sh; preview on a PC with ui/preview.py.
 import json
@@ -13,8 +14,9 @@ import os
 import select
 import struct
 import sys
+import time
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 FB_DEV = os.environ.get("PWNAGOTCHI_FBDEV", os.environ.get("APPLAUNCH_LINUX_FBDEV_DEVICE", "/dev/fb0"))
 WIDTH = int(os.environ.get("PWNAGOTCHI_FB_WIDTH", "320"))
@@ -51,6 +53,17 @@ THEME = {
     "lines": (255, 255, 255, 255),     # the two divider lines
 }
 FONT_SIZES = {"top": 13, "body": 14, "face": 26, "bottom": 13}
+
+# Mirror mode: show pwnagotchi's own screen image (themed by Fancygotchi, if you
+# use it) instead of the layout below. pwnagotchi saves every frame to
+# MIRROR_FRAME. Turn it on with MIRROR_PWNAGOTCHI = True, or without
+# reinstalling: sudo touch /etc/pwnagotchi/cardputer-mirror (rm it to turn off).
+# The layout below still shows whenever the frame is older than MIRROR_MAX_AGE_S,
+# for example while pwnagotchi itself is stopped.
+MIRROR_PWNAGOTCHI = False
+MIRROR_FLAG_FILE = "/etc/pwnagotchi/cardputer-mirror"
+MIRROR_FRAME = os.environ.get("PWNAGOTCHI_MIRROR_FRAME", "/var/tmp/pwnagotchi/pwnagotchi.png")
+MIRROR_MAX_AGE_S = 20
 # -----------------------------------------------------------------------------
 
 
@@ -190,12 +203,51 @@ def wrap_text(text, font, max_width):
     return lines or [text]
 
 
+def mirror_enabled():
+    return MIRROR_PWNAGOTCHI or os.path.exists(MIRROR_FLAG_FILE)
+
+
+def mirror_frame_mtime():
+    """mtime of pwnagotchi's latest frame if mirror mode is on and the frame is fresh."""
+    if not mirror_enabled():
+        return None
+    try:
+        mtime = os.stat(MIRROR_FRAME).st_mtime
+    except OSError:
+        return None
+    if time.time() - mtime > MIRROR_MAX_AGE_S:
+        return None
+    return mtime
+
+
+def load_mirror_frame():
+    """pwnagotchi's frame fitted to the panel (letterboxed if the size differs)."""
+    with Image.open(MIRROR_FRAME) as src:
+        src.load()
+        frame = src.convert("RGBA")
+    if frame.size == (WIDTH, HEIGHT):
+        return frame
+    frame = ImageOps.contain(frame, (WIDTH, HEIGHT), Image.LANCZOS)  # scales up or down
+    img = Image.new("RGBA", (WIDTH, HEIGHT), THEME["background"])
+    img.paste(frame, ((WIDTH - frame.width) // 2, (HEIGHT - frame.height) // 2))
+    return img
+
+
 def render_frame(state):
     global LAST_FRAME_KEY
-    frame_key = json.dumps(state, sort_keys=True, ensure_ascii=False)
+    mirror_mtime = mirror_frame_mtime()
+    frame_key = json.dumps([state, mirror_mtime], sort_keys=True, ensure_ascii=False)
     if frame_key == LAST_FRAME_KEY:
         return None
     LAST_FRAME_KEY = frame_key
+
+    if mirror_mtime is not None:
+        try:
+            return load_mirror_frame()
+        except Exception:
+            # pwnagotchi may be mid-write; try again on the next loop
+            LAST_FRAME_KEY = None
+            return None
 
     img = Image.new("RGBA", (WIDTH, HEIGHT), THEME["background"])
     draw = ImageDraw.Draw(img, "RGBA")

@@ -127,6 +127,35 @@ device, point `PWNAGOTCHI_FONT` / `PWNAGOTCHI_FACE_FONT` at DejaVuSansMono.ttf.
 Then close and reopen the pwnagotchi app. An app update replaces the file, so run the install
 again afterwards.
 
+### Fancygotchi themes (mirror mode)
+
+[Fancygotchi](https://github.com/V0r-T3x/fancygotchi) is a theme manager plugin for pwnagotchi. It
+themes pwnagotchi's *own* screen image, which the Cardputer app normally ignores. To show it:
+
+1. pwnagotchi renders to a `dummydisplay` at 320x170 (no hardware) and saves every frame to
+   `/var/tmp/pwnagotchi/pwnagotchi.png` (see `[ui.display]` in `etc/pwnagotchi/config.toml`).
+2. `ui/display_bridge.py` in **mirror mode** puts that PNG on the Cardputer screen, scaled to fit.
+   When pwnagotchi is stopped (no frame newer than 20 s), it falls back to the built-in layout.
+
+Install (on the Cardputer, after `install-ui.sh`, with this repo's config sections in
+`/etc/pwnagotchi/config.toml`):
+
+    ./scripts/install-fancygotchi.sh       # Fancygotchi + the 18 community themes, mirror on
+    ./scripts/install-fancygotchi.sh --off # mirror off (built-in layout again)
+    ./pwnagotchi-stop.sh && ./pwnagotchi-start.sh --manual   # passive mode is enough to test
+
+Then reopen the pwnagotchi app and pick a theme at `http://cardputerzero:8088/plugins/Fancygotchi/`.
+
+- Mirror mode is on while `/etc/pwnagotchi/cardputer-mirror` exists (or `MIRROR_PWNAGOTCHI = True`).
+- No theme has a layout made for 320x170. `cyber` and `pwnachu` ship per-resolution layouts
+  (closest: 320x240); the rest have one layout each. If a theme looks cramped, set
+  `[ui.display] width/height` to its size (for example 320x240): mirror mode scales it to fit.
+- Fancygotchi patches pwnagotchi's own files in `/opt/pwnagotchi` when it first loads; reinstalling
+  pwnagotchi undoes that. It also rewrites `config.toml` if `ui.fps` is 0 or the zram data mount is
+  under 50M, which is why this repo's config sets both.
+- Preview a frame on your PC: copy `/var/tmp/pwnagotchi/pwnagotchi.png` off the device and run
+  `python ui/preview.py --mirror pwnagotchi.png`.
+
 ## Troubleshooting
 
 - **Screen shows sleeping / 0 everything**: the services are not running. Run `./pwnagotchi-start.sh`.
