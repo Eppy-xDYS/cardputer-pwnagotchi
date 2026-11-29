@@ -1,0 +1,15 @@
+# Ai-Blu on the Cardputer (320x170). Merged into the theme by scripts/install-fancygotchi.sh.
+# Laid out for a 240x240 screen: mirror mode shows the top 240x170, so the theme's
+# memtemp slots (y 205-225) are off screen. gps/wigle text would land on its panels.
+# Moved off the 320x170 canvas (hidden): no free space for it in this theme.
+[theme.widget.latitude]
+position = [1000, 1000]
+
+[theme.widget.longitude]
+position = [1000, 1000]
+
+[theme.widget.altitude]
+position = [1000, 1000]
+
+[theme.widget.wigle]
+position = [1000, 1000]

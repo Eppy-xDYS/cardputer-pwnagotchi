@@ -158,6 +158,12 @@ Then reopen the pwnagotchi app and pick a theme at `http://cardputerzero:8088/pl
   pwnagotchi applies conf.d on top of `config.toml` at every start. That matters because
   Fancygotchi rewrites all of `config.toml` from memory whenever you pick a theme, which can undo
   edits made there. Themes that position plugin widgets themselves override these positions.
+- memtemp runs in vertical mode (`memtemp_mem` / `_cpu` / `_temp`), the widget names most themes
+  have slots for. Themes with their own stats panels (`cyber`, `vaultboy`, `Ai-Blu`, `Ai-PnK`,
+  `harvester`) get small fixes from `themes/overrides/<theme>.toml`, which the install script merges
+  into the installed theme (`scripts/apply-theme-overrides.py`). They hide gps / WiGLE text that
+  would otherwise land on the theme's panels. To tweak a theme, add or edit its override file and
+  rerun the install.
 - Switching themes live in the web page can leave pieces of the previous theme (for example its
   background) on screen. If a theme looks wrong, restart pwnagotchi and it loads cleanly.
 - Fancygotchi patches pwnagotchi's own files in `/opt/pwnagotchi` when it first loads; reinstalling
@@ -179,6 +185,17 @@ Then reopen the pwnagotchi app and pick a theme at `http://cardputerzero:8088/pl
   (`./pwnagotchi-stop.sh` stops it too).
 - Preview a frame on your PC: copy `/var/tmp/pwnagotchi/pwnagotchi.png` off the device and run
   `python ui/preview.py --mirror pwnagotchi.png`.
+
+## Whitelisting nearby networks
+
+    ./scripts/whitelist-nearby.sh       # on the Cardputer, then restart pwnagotchi
+
+Collects every network around the device (a `wlan0` scan, bettercap's current list, and every
+network pwnagotchi has logged) and writes names and BSSIDs to
+`/etc/pwnagotchi/conf.d/whitelist-local.toml`. pwnagotchi never deauths or associates with
+whitelisted networks, even in AUTO mode. The list stays on the device and is git-ignored, because
+it describes the networks near you. Networks that appear after you run it are **not** whitelisted,
+so rerun it when you are somewhere new, and use MANUAL mode when in doubt.
 
 ## Troubleshooting
 

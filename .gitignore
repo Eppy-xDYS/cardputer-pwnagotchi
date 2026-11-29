@@ -9,3 +9,6 @@ fingerprint
 # ui/preview.py output
 ui/preview/
 __pycache__/
+
+# device-only network lists (scripts/whitelist-nearby.sh)
+whitelist-local.toml

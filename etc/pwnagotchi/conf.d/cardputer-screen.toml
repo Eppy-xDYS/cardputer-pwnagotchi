@@ -35,10 +35,13 @@ linespacing = 13
 [main.plugins.wigle]
 position = [5, 130]
 
-# Built-in: memory / CPU / temperature, bottom right next to gps.
+# Built-in: memory / CPU / temperature, bottom right next to gps (one per line).
+# Vertical creates memtemp_mem / memtemp_cpu / memtemp_temp, which most Fancygotchi themes
+# place in their own slots (cyber and vaultboy have icon boxes for them); horizontal
+# creates widgets the themes don't know, drawn over their panels.
 [main.plugins.memtemp]
 enabled = true
 scale = "celsius"
-orientation = "horizontal"
+orientation = "vertical"
 position = "236,103"
 linespacing = 13

@@ -1,0 +1,22 @@
+# harvester on the Cardputer (320x170). Merged into the theme by scripts/install-fancygotchi.sh.
+# Laid out for a taller screen: the character (face image) sat at y 148, so only its hat
+# showed, and the gps lines ran off the bottom. Move the face up under the scroll, the
+# name to the light area on the right, and gps to the light area left of it. memtemp keeps the theme's slots.
+[theme.widget.face]
+position = [128, 106]
+
+[theme.widget.name]
+position = [205, 150]
+
+[theme.widget.latitude]
+position = [48, 126]
+
+[theme.widget.longitude]
+position = [48, 138]
+
+[theme.widget.altitude]
+position = [48, 150]
+
+# Moved off the 320x170 canvas (hidden): no free space for it in this theme.
+[theme.widget.wigle]
+position = [1000, 1000]

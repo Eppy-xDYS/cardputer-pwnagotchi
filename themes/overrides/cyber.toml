@@ -1,0 +1,33 @@
+# cyber on the Cardputer (320x170). Merged into the theme by scripts/install-fancygotchi.sh.
+# memtemp uses the theme's own icon boxes (memtemp orientation = vertical in conf.d).
+# Moved off the 320x170 canvas (hidden): no free space for it in this theme.
+[theme.widget.latitude]
+position = [1000, 1000]
+
+[theme.widget.longitude]
+position = [1000, 1000]
+
+[theme.widget.altitude]
+position = [1000, 1000]
+
+[theme.widget.wigle]
+position = [1000, 1000]
+
+# The icon boxes are too short at 170 px for icon + value, so the theme's memtemp values
+# land on the next box's icons, and the status text runs past its panel. Move the status
+# up into the empty space under the face, and show labelled memtemp values in the bottom
+# strip the status used to occupy.
+[theme.widget.status]
+position = [22, 94]
+
+[theme.widget.memtemp_cpu]
+position = [30, 143]
+label = "cpu:"
+
+[theme.widget.memtemp_mem]
+position = [115, 143]
+label = "mem:"
+
+[theme.widget.memtemp_temp]
+position = [200, 143]
+label = "temp:"

@@ -131,6 +131,10 @@ for cfg in "$PLUGIN_DIR"/themes/*/config; do
 done
 echo "Installed $(ls "$THEMES_DIR"/fancygotchi_2.0/themes | wc -l) themes -> $PLUGIN_DIR/themes"
 
+# Per-theme fixes for the 320x170 screen (themes/overrides/<theme>.toml in this repo): move
+# or hide plugin text (gps, wigle) that would land on a theme's own panels.
+sudo /opt/pwnagotchi/bin/python "$REPO_DIR/scripts/apply-theme-overrides.py"   "$REPO_DIR/themes/overrides" "$PLUGIN_DIR/themes"
+
 # Screen settings as a conf.d drop-in: pwnagotchi applies it on top of config.toml at every
 # start, so Fancygotchi / webcfg rewriting config.toml can't undo it.
 sudo mkdir -p /etc/pwnagotchi/conf.d

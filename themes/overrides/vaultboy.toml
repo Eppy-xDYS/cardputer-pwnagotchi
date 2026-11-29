@@ -1,0 +1,14 @@
+# vaultboy on the Cardputer (320x170). Merged into the theme by scripts/install-fancygotchi.sh.
+# memtemp uses the theme's own icon boxes (memtemp orientation = vertical in conf.d).
+# Moved off the 320x170 canvas (hidden): no free space for it in this theme.
+[theme.widget.latitude]
+position = [1000, 1000]
+
+[theme.widget.longitude]
+position = [1000, 1000]
+
+[theme.widget.altitude]
+position = [1000, 1000]
+
+[theme.widget.wigle]
+position = [1000, 1000]
