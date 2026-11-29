@@ -46,6 +46,7 @@ nearby devices.
 
     /etc/pwnagotchi/config.toml          your overrides (wlan1, handshakes dir, auto-update off, advertise off)
     /etc/pwnagotchi/default.toml         auto-managed release defaults - do not edit
+    /usr/local/share/pwnagotchi/custom-plugins/   custom plugins (copied from plugins/ in this repo)
     /etc/systemd/system/bettercap.service
     /etc/systemd/system/pwnagotchi.service
     /etc/systemd/system/pwngrid-stub.service
@@ -56,6 +57,43 @@ nearby devices.
 - Edit **`/etc/pwnagotchi/config.toml`** only (user overrides). Never pass `-C config.toml` to
   pwnagotchi - it treats `--config` as the managed defaults file and will overwrite it.
 - bettercap creds (`pwnagotchi`/`pwnagotchi`, port 8081) match pwnagotchi core and the Cardputer app.
+
+## Plugins
+
+Plugins are single Python files with a `pwnagotchi.plugins.Plugin` subclass. Built-in ones ship
+inside the pwnagotchi package in `/opt/pwnagotchi`; custom ones go in the folder set by
+`main.custom_plugins` (`/usr/local/share/pwnagotchi/custom-plugins`). A plugin loads only when its
+`[main.plugins.<name>]` table has `enabled = true`; any other keys there reach it as `self.options`.
+
+Install the custom plugins from this repo:
+
+    sudo mkdir -p /usr/local/share/pwnagotchi/custom-plugins
+    sudo cp plugins/*.py /usr/local/share/pwnagotchi/custom-plugins/
+
+Enable one in `/etc/pwnagotchi/config.toml`, then restart the stack:
+
+    [main.plugins.handshake_logger]
+    enabled = true
+
+    ./pwnagotchi-stop.sh && ./pwnagotchi-start.sh
+    journalctl -u pwnagotchi -f | grep handshake_logger    # check it loaded
+
+Built-ins worth trying (just set `enabled = true`): `webcfg` (edit config in the web UI),
+`logtail` (logs in the browser), `memtemp` (CPU/mem/temp on the face).
+
+What to expect on this setup:
+
+- **UI plugins** (`on_ui_setup` / `on_ui_update`) show only in the **web UI** (port 8088). The
+  Cardputer screen app reads bettercap directly, not the pwnagotchi view, so it will not show them.
+- **Grid/peer plugins** do nothing: `grid` is off, `advertise = false`, and pwngrid is a stub.
+- **Upload plugins** (wpa-sec, onlinehashcrack) can work since `wlan0` keeps internet; they need
+  your own API key in the config. Do not commit keys to this repo.
+- **Keep off**: `auto-update` (would reflash this OS), `auto_backup`, and `fix_services` (assumes
+  wlan0/mon0 and would fight over `wlan1`).
+
+To write your own, copy `plugins/handshake_logger.py`. Common hooks: `on_loaded`, `on_ready`,
+`on_epoch`, `on_handshake`, `on_wifi_update`, `on_internet_available`, `on_ui_setup`,
+`on_ui_update`, and `on_webhook` (serves `http://cardputerzero:8088/plugins/<name>/`).
 
 ## Troubleshooting
 

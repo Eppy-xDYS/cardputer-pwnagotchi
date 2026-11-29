@@ -4,6 +4,8 @@ name = "CardputerZero"
 iface = "wlan1"
 mon_start_cmd = ""
 mon_stop_cmd = ""
+# Drop custom plugin .py files here (repo: plugins/). Enable each one below.
+custom_plugins = "/usr/local/share/pwnagotchi/custom-plugins"
 
 [main.plugins.auto-update]
 enabled = false
@@ -16,6 +18,10 @@ enabled = false
 enabled = false
 
 [main.plugins.fix_services]
+enabled = false
+
+# Example custom plugin from plugins/handshake_logger.py - set true after installing it.
+[main.plugins.handshake_logger]
 enabled = false
 
 [bettercap]
