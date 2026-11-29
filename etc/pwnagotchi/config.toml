@@ -24,6 +24,21 @@ enabled = false
 [main.plugins.handshake_logger]
 enabled = false
 
+# Built-in: upload captured handshakes to wpa-sec.stanev.org.
+# Paste a fresh token from the site (Settings) into api_key - do not commit a real token.
+[main.plugins.wpa-sec]
+enabled = true
+api_key = ""
+api_url = "https://wpa-sec.stanev.org"
+download_results = true
+
+# Built-in: tag each handshake with GPS from the LoRa cap (u-blox on the Pi UART).
+# A system gpsd owns /dev/ttyS0 @ 115200 (shared with RaspyJack); connect to it
+# over TCP instead of grabbing the serial port. host:port => gpsd, so speed is unused.
+[main.plugins.gps]
+enabled = true
+device = "127.0.0.1:2947"
+
 [bettercap]
 handshakes = "/home/pi/handshakes"
 hostname = "127.0.0.1"
