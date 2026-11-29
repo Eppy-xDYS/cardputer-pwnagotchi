@@ -16,7 +16,9 @@ import struct
 import sys
 import time
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from collections import deque
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 FB_DEV = os.environ.get("PWNAGOTCHI_FBDEV", os.environ.get("APPLAUNCH_LINUX_FBDEV_DEVICE", "/dev/fb0"))
 WIDTH = int(os.environ.get("PWNAGOTCHI_FB_WIDTH", "320"))
@@ -64,6 +66,9 @@ MIRROR_PWNAGOTCHI = False
 MIRROR_FLAG_FILE = "/etc/pwnagotchi/cardputer-mirror"
 MIRROR_FRAME = os.environ.get("PWNAGOTCHI_MIRROR_FRAME", "/var/tmp/pwnagotchi/pwnagotchi.png")
 MIRROR_MAX_AGE_S = 20
+# Crop away background a theme leaves unused (themes made for smaller screens)
+# and scale the rest up to fill the panel.
+MIRROR_AUTOCROP = True
 # -----------------------------------------------------------------------------
 
 
@@ -83,6 +88,7 @@ BODY_FONT = ImageFont.truetype(FONT_PATH, FONT_SIZES["body"])
 FACE_FONT = ImageFont.truetype(FACE_FONT_PATH, FONT_SIZES["face"])
 BOTTOM_FONT = ImageFont.truetype(FONT_PATH, FONT_SIZES["bottom"])
 LAST_FRAME_KEY = None
+_EXTENT_HISTORY = deque(maxlen=10)  # recent (right, bottom) extents, see load_mirror_frame
 
 def img_to_rgb565(img):
     data = bytearray()
@@ -220,11 +226,35 @@ def mirror_frame_mtime():
     return mtime
 
 
+def theme_content_extent(frame):
+    """(right, bottom) of what the theme actually draws.
+
+    Many Fancygotchi themes are laid out for a smaller screen (250x122, 296x128...)
+    and leave the rest of the 320x170 canvas as flat background. Themes are anchored
+    top-left, so the drawn area is (0, 0, right, bottom); the bottom-right corner
+    pixel gives the unused background colour.
+    """
+    rgb = frame.convert("RGB")
+    bg = Image.new("RGB", rgb.size, rgb.getpixel((rgb.width - 1, rgb.height - 1)))
+    box = ImageChops.difference(rgb, bg).getbbox()
+    if box is None:
+        return rgb.width, rgb.height
+    return box[2], box[3]
+
+
 def load_mirror_frame():
-    """pwnagotchi's frame fitted to the panel (letterboxed if the size differs)."""
+    """pwnagotchi's frame fitted to the panel: cropped to the theme's drawn area, then scaled."""
     with Image.open(MIRROR_FRAME) as src:
         src.load()
         frame = src.convert("RGBA")
+    if MIRROR_AUTOCROP:
+        # Use the largest extent of the last few frames so the zoom doesn't jump
+        # when text on the screen gets shorter or longer.
+        _EXTENT_HISTORY.append(theme_content_extent(frame))
+        right = max(r for r, _ in _EXTENT_HISTORY)
+        bottom = max(b for _, b in _EXTENT_HISTORY)
+        if right < frame.width * 0.92 or bottom < frame.height * 0.92:
+            frame = frame.crop((0, 0, max(right, 16), max(bottom, 16)))
     if frame.size == (WIDTH, HEIGHT):
         return frame
     frame = ImageOps.contain(frame, (WIDTH, HEIGHT), Image.LANCZOS)  # scales up or down

@@ -71,32 +71,17 @@ password = "pwnagotchi"
 
 # Fancygotchi theme manager (custom plugin; install with scripts/install-fancygotchi.sh).
 # It themes pwnagotchi's own screen image; ui/display_bridge.py mirror mode puts that
-# image on the Cardputer. theme = "" loads Fancygotchi's default theme.
+# image on the Cardputer. theme = "" loads Fancygotchi's default theme. Fancygotchi saves
+# the theme you pick in its web page here (rewriting this whole file, without comments).
 [main.plugins.Fancygotchi]
 enabled = true
 rotation = 0
 theme = ""
 fancyserver = false
 
-# Fancygotchi needs fps > 0 (it rewrites this file to fix it otherwise, losing comments).
-[ui]
-fps = 1.0
-
-# No physical display driver: dummydisplay renders a 320x170 frame (the Cardputer panel
-# size) that pwnagotchi saves to /var/tmp/pwnagotchi/pwnagotchi.png and the web UI shows.
-# Fancygotchi requires rotation 0.
-[ui.display]
-enabled = true
-type = "dummydisplay"
-width = 320
-height = 170
-rotation = 0
-
-# Not used on this manual install (nothing is mounted), but default.toml says zram with
-# 10M, which makes Fancygotchi rewrite this file to 250M. Turn it off explicitly.
-[fs.memory.mounts.data]
-enabled = false
-zram = false
+# Screen settings (ui.fps, the 320x170 dummydisplay, zram off, gps/wigle/memtemp positions)
+# live in conf.d/cardputer-screen.toml, which pwnagotchi applies on top of this file at every
+# start - so Fancygotchi / webcfg rewriting this file can't undo them.
 
 [ui.web]
 enabled = true

@@ -1,0 +1,44 @@
+# Cardputer screen settings (installed by scripts/install-fancygotchi.sh as
+# /etc/pwnagotchi/conf.d/cardputer-screen.toml).
+#
+# pwnagotchi merges every conf.d/*.toml on top of config.toml at each start, so these
+# win even after Fancygotchi or the webcfg plugin rewrite config.toml (both save the whole
+# config from memory and can drop or revert settings). Edit here, not in config.toml.
+# The Fancygotchi theme choice itself stays in config.toml, where Fancygotchi saves it.
+
+# Fancygotchi needs fps > 0 (it rewrites config.toml to fix it otherwise).
+[ui]
+fps = 1.0
+
+# No physical display driver: dummydisplay renders a 320x170 frame (the Cardputer panel)
+# that pwnagotchi saves to /var/tmp/pwnagotchi/pwnagotchi.png; ui/display_bridge.py
+# mirror mode puts it on the screen. Fancygotchi requires rotation 0.
+[ui.display]
+enabled = true
+type = "dummydisplay"
+width = 320
+height = 170
+rotation = 0
+
+# Not used on this manual install (nothing is mounted), but default.toml says zram with
+# 10M, which makes Fancygotchi rewrite config.toml to 250M.
+[fs.memory.mounts.data]
+enabled = false
+zram = false
+
+# On-screen lat/long/alt: right side, under the status text.
+[main.plugins.gps]
+position = "150,103"
+linespacing = 13
+
+# On-screen WiGLE stats line: bottom left, clear of the face.
+[main.plugins.wigle]
+position = [5, 130]
+
+# Built-in: memory / CPU / temperature, bottom right next to gps.
+[main.plugins.memtemp]
+enabled = true
+scale = "celsius"
+orientation = "horizontal"
+position = "236,103"
+linespacing = 13

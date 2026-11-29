@@ -137,8 +137,8 @@ themes pwnagotchi's *own* screen image, which the Cardputer app normally ignores
 2. `ui/display_bridge.py` in **mirror mode** puts that PNG on the Cardputer screen, scaled to fit.
    When pwnagotchi is stopped (no frame newer than 20 s), it falls back to the built-in layout.
 
-Install (on the Cardputer, after `install-ui.sh`, with this repo's config sections in
-`/etc/pwnagotchi/config.toml`):
+Install (on the Cardputer, after `install-ui.sh`, with this repo's `[main.plugins.Fancygotchi]`
+section in `/etc/pwnagotchi/config.toml`; the script installs the screen settings drop-in):
 
     ./scripts/install-fancygotchi.sh       # Fancygotchi + the 18 community themes, mirror on
     ./scripts/install-fancygotchi.sh --off # mirror off (built-in layout again)
@@ -147,12 +147,36 @@ Install (on the Cardputer, after `install-ui.sh`, with this repo's config sectio
 Then reopen the pwnagotchi app and pick a theme at `http://cardputerzero:8088/plugins/Fancygotchi/`.
 
 - Mirror mode is on while `/etc/pwnagotchi/cardputer-mirror` exists (or `MIRROR_PWNAGOTCHI = True`).
-- No theme has a layout made for 320x170. `cyber` and `pwnachu` ship per-resolution layouts
-  (closest: 320x240); the rest have one layout each. If a theme looks cramped, set
-  `[ui.display] width/height` to its size (for example 320x240): mirror mode scales it to fit.
+- No theme has a layout made for 320x170. Two fixes make them fit:
+  - Themes that only ship per-size layouts (`pwnachu`) get a `320x170` folder copied from their
+    largest layout that fits (`296x128`); without it Fancygotchi falls back to the stock look.
+  - Mirror mode crops away background a theme leaves unused (themes made for 250x122 or 240x240
+    screens) and scales the drawn area up to fill the panel (`MIRROR_AUTOCROP`).
+- Screen settings live in `etc/pwnagotchi/conf.d/cardputer-screen.toml` (installed to
+  `/etc/pwnagotchi/conf.d/`): the 320x170 dummydisplay, `ui.fps`, zram off, and positions for
+  plugin text (gps lat/long/alt, the WiGLE stats line, memtemp, which it also turns on).
+  pwnagotchi applies conf.d on top of `config.toml` at every start. That matters because
+  Fancygotchi rewrites all of `config.toml` from memory whenever you pick a theme, which can undo
+  edits made there. Themes that position plugin widgets themselves override these positions.
+- Switching themes live in the web page can leave pieces of the previous theme (for example its
+  background) on screen. If a theme looks wrong, restart pwnagotchi and it loads cleanly.
 - Fancygotchi patches pwnagotchi's own files in `/opt/pwnagotchi` when it first loads; reinstalling
   pwnagotchi undoes that. It also rewrites `config.toml` if `ui.fps` is 0 or the zram data mount is
   under 50M, which is why this repo's config sets both.
+- `install-fancygotchi.sh` also fixes three things this manual install needs. Rerun it after
+  reinstalling pwnagotchi:
+  - pwnagotchi's `dummydisplay.py` calls `font.getsize()`, which Pillow 10 removed, so pwnagotchi
+    crashes at start. Its layout is also made for a tall 480x720 screen. The script installs
+    `patches/pwnagotchi/ui/hw/dummydisplay.py` (getbbox fix + a landscape layout scaled from the
+    standard 2.13" screen) and keeps `dummydisplay.py.orig`.
+  - Fancygotchi refuses to load without `/usr/bin/pwnagotchi-launcher` (it only exists on the
+    official image). The script creates a placeholder that nothing runs.
+  - After its first patch, Fancygotchi runs `systemctl restart pwnagotchi.service`, which would
+    start **AUTO** mode. The script does that first load itself in passive manual mode, with the
+    AUTO service masked, so the restart cannot start it.
+- To run manual mode in the background instead of in the terminal:
+  `sudo systemd-run --unit=pwnagotchi-manual /usr/local/bin/pwnagotchi --manual`
+  (`./pwnagotchi-stop.sh` stops it too).
 - Preview a frame on your PC: copy `/var/tmp/pwnagotchi/pwnagotchi.png` off the device and run
   `python ui/preview.py --mirror pwnagotchi.png`.
 

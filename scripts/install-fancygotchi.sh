@@ -6,14 +6,16 @@
 #   ./scripts/install-fancygotchi.sh            clone/update Fancygotchi, install it, mirror on
 #   ./scripts/install-fancygotchi.sh --off      mirror off (Cardputer shows the built-in layout)
 #
-# Needs: etc/pwnagotchi/config.toml from this repo in /etc/pwnagotchi/config.toml
-# ([main.plugins.Fancygotchi] + dummydisplay 320x170), and ui/display_bridge.py
-# installed with scripts/install-ui.sh. Then restart pwnagotchi and reopen the app.
+# Needs: [main.plugins.Fancygotchi] from this repo's etc/pwnagotchi/config.toml in
+# /etc/pwnagotchi/config.toml, and ui/display_bridge.py installed with
+# scripts/install-ui.sh. Installs etc/pwnagotchi/conf.d/cardputer-screen.toml (display and
+# plugin positions). Then restart pwnagotchi and reopen the app.
 #
 # Note: on first load Fancygotchi patches pwnagotchi's own files in /opt/pwnagotchi
 # (that is how it themes the screen). Reinstalling pwnagotchi undoes that.
 set -euo pipefail
 
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 FANCY_REPO="https://github.com/V0r-T3x/fancygotchi"
 FANCY_DIR="${FANCY_DIR:-$HOME/fancygotchi}"
 THEMES_REPO="https://github.com/V0r-T3x/Fancygotchi_themes"
@@ -37,6 +39,54 @@ sudo mkdir -p "$PLUGIN_DIR"
 sudo install -m 0644 "$FANCY_DIR/Fancygotchi.py" "$PLUGIN_DIR/Fancygotchi.py"
 echo "Installed Fancygotchi.py -> $PLUGIN_DIR"
 
+# --- Fixes for this manual (non-image) pwnagotchi install ---------------------
+PWNY_ROOT="$(echo /opt/pwnagotchi/lib/python3*/site-packages/pwnagotchi)"
+FANCY_TAG="# Pwned by V0rT3x"   # Fancygotchi's "already patched" marker
+
+# 1. Replace pwnagotchi's dummydisplay with patches/pwnagotchi/ui/hw/dummydisplay.py:
+#    the original calls font.getsize() (removed in Pillow 10 -> crash at start) and has a
+#    portrait-only layout that piles everything on the left of a 320x170 screen.
+DUMMY="$PWNY_ROOT/ui/hw/dummydisplay.py"
+if ! cmp -s "$REPO_DIR/patches/pwnagotchi/ui/hw/dummydisplay.py" "$DUMMY"; then
+  sudo cp -n "$DUMMY" "$DUMMY.orig"
+  sudo install -m 0644 "$REPO_DIR/patches/pwnagotchi/ui/hw/dummydisplay.py" "$DUMMY"
+  echo "Installed patched $DUMMY (original kept as .orig)"
+fi
+
+# 2. Fancygotchi patches /usr/bin/pwnagotchi-launcher (only on the official image) and fails
+#    to load without it. A placeholder that already carries its marker is left alone.
+LAUNCHER=/usr/bin/pwnagotchi-launcher
+if [[ ! -e "$LAUNCHER" ]]; then
+  printf '%s\n' "# Placeholder so the Fancygotchi plugin can load on this manual install (nothing runs this file)." \
+    "$FANCY_TAG" | sudo tee "$LAUNCHER" >/dev/null
+  echo "Created placeholder $LAUNCHER"
+fi
+
+# 3. On its first load Fancygotchi patches pwnagotchi's view.py/state.py and then runs
+#    "systemctl restart pwnagotchi.service" - which would start AUTO mode (deauth). Do that
+#    first load here in passive manual mode, with the AUTO service masked so it can't start.
+patched() { [[ "$(tail -n 1 "$PWNY_ROOT/ui/view.py")" == "$FANCY_TAG" && "$(tail -n 1 "$PWNY_ROOT/ui/state.py")" == "$FANCY_TAG" ]]; }
+if ! patched; then
+  echo "First Fancygotchi load: patching pwnagotchi in a passive manual run (AUTO service masked)..."
+  bettercap_was_active=$(systemctl is-active bettercap || true)
+  sudo systemctl stop pwnagotchi pwnagotchi-manual 2>/dev/null || true
+  sudo systemctl mask --runtime pwnagotchi.service >/dev/null
+  trap 'sudo systemctl stop pwnagotchi-prime 2>/dev/null || true; sudo systemctl unmask --runtime pwnagotchi.service >/dev/null' EXIT
+  sudo systemctl start bettercap pwngrid-stub
+  sudo systemd-run --quiet --collect --unit=pwnagotchi-prime /usr/local/bin/pwnagotchi --manual
+  for _ in $(seq 1 60); do patched && break; sleep 3; done
+  sudo systemctl stop pwnagotchi-prime 2>/dev/null || true
+  sudo systemctl unmask --runtime pwnagotchi.service >/dev/null
+  trap - EXIT
+  if [[ "$bettercap_was_active" != "active" ]]; then sudo systemctl stop bettercap pwngrid-stub; fi
+  if patched; then
+    echo "pwnagotchi patched by Fancygotchi."
+  else
+    echo "WARNING: Fancygotchi did not patch pwnagotchi. Check: journalctl -u pwnagotchi-prime" >&2
+  fi
+fi
+# ------------------------------------------------------------------------------
+
 # Community themes (https://github.com/V0r-T3x/Fancygotchi_themes, fancygotchi_2.0/themes).
 # Sparse clone: only the 2.0 themes, not the whole repo history. Fancygotchi looks for
 # themes next to its plugin file, in $PLUGIN_DIR/themes/<name>.
@@ -53,12 +103,35 @@ for theme in "$THEMES_DIR"/fancygotchi_2.0/themes/*/; do
   sudo cp -r "$theme" "$PLUGIN_DIR/themes/$name"
 done
 sudo find "$PLUGIN_DIR/themes" -name '*.swp' -delete
+
+# Themes that only ship per-size layouts (config/<W>x<H>/, e.g. pwnachu) have none for the
+# Cardputer's 320x170, and Fancygotchi then falls back to the stock look. Give each one a
+# 320x170 folder copied from its largest layout that fits; mirror mode crops and scales it.
+for cfg in "$PLUGIN_DIR"/themes/*/config; do
+  [[ -d "$cfg/320x170" ]] && continue
+  compgen -G "$cfg/*.toml" >/dev/null && continue   # has a size-independent layout
+  best=""; best_area=0
+  for d in "$cfg"/*x*/; do
+    s="$(basename "$d")"; w="${s%%x*}"; h="${s##*x}"
+    [[ "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
+    if (( w <= 320 && h <= 170 && w * h > best_area )); then best="$s"; best_area=$((w * h)); fi
+  done
+  if [[ -n "$best" ]]; then
+    sudo cp -r "$cfg/$best" "$cfg/320x170"
+    echo "$(basename "$(dirname "$cfg")"): added 320x170 layout (from $best)"
+  fi
+done
 echo "Installed $(ls "$THEMES_DIR"/fancygotchi_2.0/themes | wc -l) themes -> $PLUGIN_DIR/themes"
+
+# Screen settings as a conf.d drop-in: pwnagotchi applies it on top of config.toml at every
+# start, so Fancygotchi / webcfg rewriting config.toml can't undo it.
+sudo mkdir -p /etc/pwnagotchi/conf.d
+sudo install -m 0644 "$REPO_DIR/etc/pwnagotchi/conf.d/cardputer-screen.toml" /etc/pwnagotchi/conf.d/cardputer-screen.toml
+echo "Installed /etc/pwnagotchi/conf.d/cardputer-screen.toml"
 
 if ! grep -q '^\[main.plugins.Fancygotchi\]' /etc/pwnagotchi/config.toml; then
   echo "WARNING: /etc/pwnagotchi/config.toml has no [main.plugins.Fancygotchi] section." >&2
-  echo "Copy the Fancygotchi / [ui] / [ui.display] / [fs.memory.mounts.data] sections from" >&2
-  echo "etc/pwnagotchi/config.toml in this repo first." >&2
+  echo "Copy it from etc/pwnagotchi/config.toml in this repo (enabled = true)." >&2
 fi
 
 sudo touch "$MIRROR_FLAG"
