@@ -8,7 +8,8 @@
 # then restart pwnagotchi to load it.
 #
 # The list is local to the device on purpose: it describes the networks near you, so it
-# never goes in this repo. Networks that show up after you run this are NOT whitelisted.
+# never goes in this repo. It only ever adds: entries already on the list are kept.
+# Networks that show up after you run this are NOT whitelisted.
 set -euo pipefail
 
 OUT=/etc/pwnagotchi/conf.d/whitelist-local.toml
@@ -46,7 +47,18 @@ for log in glob.glob("/etc/pwnagotchi/log/pwnagotchi*.log"):
             for name, mac in pat.findall(line):
                 aps.setdefault(mac.lower(), "" if name == "<hidden>" else name.strip())
 
-names = sorted({n for n in aps.values() if n and n != "<hidden>"})
+# 4. keep everything already on the list: this only ever adds (a scan somewhere quiet, or
+#    rotated logs, must not shrink an existing whitelist)
+kept = []
+try:
+    kept = toml.load(out)["main"]["whitelist"]
+except Exception:
+    pass
+for entry in kept:
+    if re.fullmatch(r"[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}", entry):
+        aps.setdefault(entry.lower(), "")
+names = sorted({n for n in aps.values() if n and n != "<hidden>"}
+               | {e for e in kept if not re.fullmatch(r"[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}", e)})
 entries = names + sorted(aps)
 header = ("# Local whitelist: networks seen around this Cardputer (%s), made by\n"
           "# scripts/whitelist-nearby.sh. pwnagotchi never deauths or associates with these.\n"
