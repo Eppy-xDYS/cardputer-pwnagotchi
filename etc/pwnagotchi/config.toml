@@ -39,6 +39,29 @@ download_results = true
 enabled = true
 device = "127.0.0.1:2947"
 
+# Built-in: map of GPS-tagged handshakes at http://<host>:8088/plugins/webgpsmap/
+[main.plugins.webgpsmap]
+enabled = true
+
+# Built-in: per-session stats and graphs in the web UI
+[main.plugins.session-stats]
+enabled = true
+
+# Built-in: tail the log in the browser (headless debugging)
+[main.plugins.logtail]
+enabled = true
+
+# Built-in: edit this config from the web UI
+[main.plugins.webcfg]
+enabled = true
+
+# Built-in: upload observed WiFi to wigle.net.
+# api_key = your WiGLE "Encoded for use" token (Account -> API) - do not commit a real one.
+[main.plugins.wigle]
+enabled = true
+api_key = ""
+donate = false
+
 [bettercap]
 handshakes = "/home/pi/handshakes"
 hostname = "127.0.0.1"
