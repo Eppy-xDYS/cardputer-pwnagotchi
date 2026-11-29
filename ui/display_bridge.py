@@ -229,17 +229,31 @@ def mirror_frame_mtime():
 def theme_content_extent(frame):
     """(right, bottom) of what the theme actually draws.
 
-    Many Fancygotchi themes are laid out for a smaller screen (250x122, 296x128...)
+    Many Fancygotchi themes are laid out for a smaller screen (250x122, 296x128, 240x240)
     and leave the rest of the 320x170 canvas as flat background. Themes are anchored
-    top-left, so the drawn area is (0, 0, right, bottom); the bottom-right corner
-    pixel gives the unused background colour.
+    top-left, so the drawn area is (0, 0, right, bottom). The bottom-right corner pixel
+    gives the unused background colour.
+
+    Plugin text (gps, wigle, memtemp) can land outside a small theme, so the extent comes
+    from rows/columns that are at least 25% drawn, and is only trusted when what lies
+    outside it is almost all background. Otherwise the full frame is kept.
     """
     rgb = frame.convert("RGB")
-    bg = Image.new("RGB", rgb.size, rgb.getpixel((rgb.width - 1, rgb.height - 1)))
-    box = ImageChops.difference(rgb, bg).getbbox()
-    if box is None:
-        return rgb.width, rgb.height
-    return box[2], box[3]
+    w, h = rgb.size
+    bg = Image.new("RGB", rgb.size, rgb.getpixel((w - 1, h - 1)))
+    mask = ImageChops.difference(rgb, bg).convert("L").point(lambda v: 1 if v > 24 else 0)
+    data = list(mask.getdata())
+    rows = [sum(data[y * w:(y + 1) * w]) for y in range(h)]
+    cols = [sum(data[x::w]) for x in range(w)]
+    bottom = max([y + 1 for y in range(h) if rows[y] >= 0.25 * w] or [h])
+    right = max([x + 1 for x in range(w) if cols[x] >= 0.25 * h] or [w])
+    outside_area = w * h - right * bottom
+    if outside_area <= 0:
+        return w, h
+    outside_drawn = sum(rows[bottom:]) + sum(sum(data[y * w + right:(y + 1) * w]) for y in range(bottom))
+    if outside_drawn / outside_area > 0.03:
+        return w, h
+    return right, bottom
 
 
 def load_mirror_frame():

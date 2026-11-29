@@ -106,19 +106,27 @@ sudo find "$PLUGIN_DIR/themes" -name '*.swp' -delete
 
 # Themes that only ship per-size layouts (config/<W>x<H>/, e.g. pwnachu) have none for the
 # Cardputer's 320x170, and Fancygotchi then falls back to the stock look. Give each one a
-# 320x170 folder copied from its largest layout that fits; mirror mode crops and scales it.
+# 320x170 folder copied from the layout that fills the most of the screen once mirror mode
+# scales it to fit (only layouts at least 240 wide; smaller ones get blocky when scaled).
+# Folders made here carry a .cardputer-from marker so a rerun can replace them.
 for cfg in "$PLUGIN_DIR"/themes/*/config; do
-  [[ -d "$cfg/320x170" ]] && continue
+  if [[ -d "$cfg/320x170" && ! -f "$cfg/320x170/.cardputer-from" ]]; then continue; fi  # theme's own
   compgen -G "$cfg/*.toml" >/dev/null && continue   # has a size-independent layout
-  best=""; best_area=0
+  best=""; best_fill=0
   for d in "$cfg"/*x*/; do
     s="$(basename "$d")"; w="${s%%x*}"; h="${s##*x}"
-    [[ "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
-    if (( w <= 320 && h <= 170 && w * h > best_area )); then best="$s"; best_area=$((w * h)); fi
+    [[ "$s" == "320x170" || ! "$w" =~ ^[0-9]+$ || ! "$h" =~ ^[0-9]+$ ]] && continue
+    (( w >= 240 )) || continue
+    # area covered on the 320x170 panel after scaling to fit (x1000 to stay in integers)
+    if (( 320 * h <= 170 * w )); then fill=$(( 320 * 320 * h * 1000 / w )); else fill=$(( 170 * 170 * w * 1000 / h )); fi
+    if (( fill > best_fill )); then best="$s"; best_fill=$fill; fi
   done
-  if [[ -n "$best" ]]; then
+  [[ -n "$best" ]] || continue
+  if [[ "$(cat "$cfg/320x170/.cardputer-from" 2>/dev/null)" != "$best" ]]; then
+    sudo rm -rf "$cfg/320x170"
     sudo cp -r "$cfg/$best" "$cfg/320x170"
-    echo "$(basename "$(dirname "$cfg")"): added 320x170 layout (from $best)"
+    echo "$best" | sudo tee "$cfg/320x170/.cardputer-from" >/dev/null
+    echo "$(basename "$(dirname "$cfg")"): 320x170 layout from $best"
   fi
 done
 echo "Installed $(ls "$THEMES_DIR"/fancygotchi_2.0/themes | wc -l) themes -> $PLUGIN_DIR/themes"
