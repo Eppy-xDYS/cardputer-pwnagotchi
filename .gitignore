@@ -5,3 +5,7 @@ handshakes/
 id_rsa
 id_rsa.pub
 fingerprint
+
+# ui/preview.py output
+ui/preview/
+__pycache__/

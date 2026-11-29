@@ -95,6 +95,38 @@ To write your own, copy `plugins/handshake_logger.py`. Common hooks: `on_loaded`
 `on_epoch`, `on_handshake`, `on_wifi_update`, `on_internet_available`, `on_ui_setup`,
 `on_ui_update`, and `on_webhook` (serves `http://cardputerzero:8088/plugins/<name>/`).
 
+## Customizing the screen
+
+The Cardputer screen is drawn by one Python file, `display_bridge.py`, in the
+`cardputerzero-pwnagotchi` app. It uses Pillow to draw a 320x170 image and writes it to `/dev/fb0`.
+This repo keeps its own copy in `ui/display_bridge.py` (based on the MIT-licensed upstream) with the
+look gathered at the top:
+
+- `THEME`: colours for the background, text, face, speech text and divider lines
+- `FONT_SIZES`: sizes for the top bar, speech text, face and bottom bar
+- `FACES`: which face is shown for each mood
+- `render_frame()`: the layout itself (positions of every element)
+
+The mood name and the speech text come from the app's `pwnagotchi_bridge.py`, not from this file.
+
+**Preview on your PC** (needs Python and `pip install pillow`):
+
+    python ui/preview.py                 # every mood -> ui/preview/*.png and ui/preview/sheet.png
+    python ui/preview.py happy sad       # just these moods
+    python ui/preview.py --text "Hi!"    # different speech text
+
+The preview uses the same RGB565 colour conversion as the panel. It uses Windows fonts, though,
+so a few kaomoji glyphs show as boxes and spacing differs slightly from the device. To match the
+device, point `PWNAGOTCHI_FONT` / `PWNAGOTCHI_FACE_FONT` at DejaVuSansMono.ttf.
+
+**Install on the Cardputer** (from the repo root on the device):
+
+    ./scripts/install-ui.sh              # backs up the original once as display_bridge.py.orig
+    ./scripts/install-ui.sh --restore    # put the app's original back
+
+Then close and reopen the pwnagotchi app. An app update replaces the file, so run the install
+again afterwards.
+
 ## Troubleshooting
 
 - **Screen shows sleeping / 0 everything**: the services are not running. Run `./pwnagotchi-start.sh`.
